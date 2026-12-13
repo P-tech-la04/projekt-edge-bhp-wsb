@@ -12,10 +12,10 @@
 
 System realizuje monitorowanie ciągów komunikacyjnych i stref niebezpiecznych w hali produkcyjno-magazynowej (wariant A) z wykorzystaniem przetwarzania brzegowego (**Edge Computing**):
 
-* **Detekcja osób w czasie rzeczywistym:** model głęboki **YOLOv8n** zoptymalizowany do formatu **ONNX** (`yolov8n.onnx`) uruchamiany lokalnie przez `ONNX Runtime` na CPU (poprzedzony prototypem referencyjnym **OpenCV HOG + SVM**).
-* **Rozpoznawanie znaków drogowych i BHP:** moduł wizyjny analizujący kolor (**HSV**) oraz geometrię konturów (`cv2.approxPolyDP`) dla znaków `STOP`, zakazu przejścia i ostrzegawczych.
-* **Kontrola wirtualnych stref bezpieczeństwa ROI:** weryfikacja punktu styku stóp pracownika `(cx, y2)` ze strefą ostrzegawczą i krytyczną z natychmiastowym raportowaniem do webowego Panelu Operatora.
-* **Zgodność z RODO, Kodeksem pracy (art. 22²) i EU AI Act:** brak rozpoznawania twarzy i biometrii, przetwarzanie klatek wyłącznie w ulotnej pamięci operacyjnej RAM (`del frame`), **`0 B` zapisanego materiału wideo** na dysku oraz przesyłanie wyłącznie zanonimizowanej telemetrii JSON (`< 1 KB/min`).
+- **Detekcja osób w czasie rzeczywistym:** model głęboki **YOLOv8n** zoptymalizowany do formatu **ONNX** (`yolov8n.onnx`, wejście `320×320 px`) uruchamiany lokalnie przez `ONNX Runtime` na CPU z wydajnością **31–35 FPS** (poprzedzony prototypem referencyjnym **OpenCV HOG + SVM**).
+- **Rozpoznawanie znaków drogowych i BHP:** moduł wizyjny analizujący kolor (**HSV**) oraz geometrię konturów (`cv2.approxPolyDP`) dla znaków `STOP` i ostrzegawczych.
+- **Kontrola wirtualnych stref bezpieczeństwa ROI:** weryfikacja punktów kontrolnych sylwetki `(cx, y2)` oraz `(cx, cy)` ze strefą ostrzegawczą i krytyczną (z interaktywną kalibracją wielokąta klawiszem `C`), histerezą wygaszania oraz natychmiastowym raportowaniem do webowego Panelu Operatora (obsługa `ACK`, alert dźwiękowy Web Audio API oraz zanonimizowany rejestr incydentów `logs/incydenty_bhp.csv`).
+- **Zgodność z RODO, Kodeksem pracy (art. 22²) i EU AI Act:** brak rozpoznawania twarzy i biometrii, przetwarzanie klatek wyłącznie w ulotnej pamięci operacyjnej RAM (`del frame`), **`0 B` zapisanego materiału wideo** na dysku oraz przesyłanie wyłącznie zanonimizowanej telemetrii JSON (`< 1 KB/min`).
 
 ---
 
@@ -31,54 +31,7 @@ projekt-edge-bhp-wsb/
 ├── src/
 │   ├── konw2_baseline_hog.py                 # Prototyp OpenCV HOG+SVM + benchmark z rozdzielczości
 │   ├── konw3_znaki_i_yolo_edge.py            # Detekcja znaków (kolor+kształt) + budżet YOLOv8n ONNX
-│   ├── konw4_mvp_system.py                   # Zintegrowany system MVP Edge (RAM-only + JSON)
+│   ├── konw4_mvp_system.py                   # Zintegrowany system MVP Edge (RAM-only + async JSON)
 │   └── konw4_dashboard_serwer.py             # Lokalny serwer HTTP i panel operatora BHP (port 8080)
 ├── requirements.txt
 └── README.md
-```
-
----
-
-## 3. Instalacja i przygotowanie modelu (Windows / Python 3.12)
-
-1. Zainstaluj wymagane biblioteki (z zachowaniem stabilnej serii OpenCV 4):
-   ```cmd
-   py -3.12 -m pip install -r requirements.txt "opencv-python<5"
-   ```
-
-2. Pobierz wagi **YOLOv8n** i wyeksportuj model do formatu **ONNX**:
-   ```cmd
-   py -3.12 -c "from ultralytics import YOLO; YOLO('yolov8n.pt').export(format='onnx', imgsz=640)"
-   ```
-
----
-
-## 4. Uruchomienie krok po kroku
-
-### Konwersatorium 2: Benchmark prototypu HOG + SVM
-```cmd
-py -3.12 src/konw2_baseline_hog.py --show
-```
-
-### Konwersatorium 3: Rozpoznawanie znaków (HSV + kształt) i budżet Edge
-```cmd
-py -3.12 src/konw3_znaki_i_yolo_edge.py
-```
-
-### Konwersatorium 4: Uruchomienie pełnego systemu MVP (w dwóch terminalach)
-
-1. **Terminal 1 — Backend i Panel Operatora BHP:**
-   ```cmd
-   py -3.12 src/konw4_dashboard_serwer.py
-   ```
-   Otwórz w przeglądarce: **`http://127.0.0.1:8080`**
-
-2. **Terminal 2 — Silnik Edge AI z kamerą na żywo i modelem YOLOv8n:**
-   ```cmd
-   py -3.12 src/konw4_mvp_system.py --video 0 --model yolov8n.onnx --show
-   ```
-   *(Aby uruchomić tryb demonstracyjny z wbudowaną symulacją hali bez kamery, pomiń parametry `--video 0 --model yolov8n.onnx`.)*
-
-### Zamykanie aplikacji
-* W oknie podglądu wideo naciśnij **`ESC`**.
-* W oknie terminala serwera dashboardu naciśnij **`Ctrl + C`**.s
