@@ -35,3 +35,50 @@ projekt-edge-bhp-wsb/
 │   └── konw4_dashboard_serwer.py             # Lokalny serwer HTTP i panel operatora BHP (port 8080)
 ├── requirements.txt
 └── README.md
+```
+
+---
+
+## 3. Instalacja i przygotowanie modelu (Windows / Python 3.12)
+
+1. Zainstaluj wymagane biblioteki (z zachowaniem stabilnej serii OpenCV 4):
+   ```cmd
+   py -3.12 -m pip install -r requirements.txt
+   ```
+
+2. Pobierz wagi **YOLOv8n** i wyeksportuj zoptymalizowany model do formatu **ONNX** (`imgsz=320`):
+   ```cmd
+   py -3.12 -c "from ultralytics import YOLO; YOLO('yolov8n.pt').export(format='onnx', imgsz=320)"
+   ```
+
+---
+
+## 4. Uruchomienie krok po kroku
+
+### Konwersatorium 2: Benchmark prototypu HOG + SVM
+```cmd
+py -3.12 src/konw2_baseline_hog.py --show
+```
+
+### Konwersatorium 3: Rozpoznawanie znaków (HSV + kształt) i budżet Edge
+```cmd
+py -3.12 src/konw3_znaki_i_yolo_edge.py
+```
+
+### Konwersatorium 4: Uruchomienie pełnego systemu MVP (w dwóch terminalach)
+
+1. **Terminal 1 — Backend i Panel Operatora BHP:**
+   ```cmd
+   py -3.12 src/konw4_dashboard_serwer.py
+   ```
+   Otwórz w przeglądarce: **`[http://127.0.0.1:8080](http://127.0.0.1:8080)`**
+
+2. **Terminal 2 — Silnik Edge AI z kamerą na żywo i modelem YOLOv8n:**
+   ```cmd
+   py -3.12 src/konw4_mvp_system.py --video 0 --model yolov8n.onnx --show
+   ```
+   *(Aby uruchomić tryb demonstracyjny z wbudowaną symulacją hali bez kamery, pomiń parametry `--video 0 --model yolov8n.onnx`.)*
+
+### Skróty klawiszowe i zamykanie aplikacji
+- W oknie podglądu wideo: **`C`** (kalibracja 4 narożników strefy krytycznej myszką), **`R`** (reset stref), **`ESC`** (wyjście).
+- W oknie terminala serwera dashboardu: **`Ctrl + C`**.
