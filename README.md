@@ -35,12 +35,3 @@ projekt-edge-bhp-wsb/
 │   └── konw4_dashboard_serwer.py             # Lokalny serwer HTTP i panel operatora BHP (port 8080)
 ├── requirements.txt
 └── README.md
-
----
-
-## 3. Instalacja i przygotowanie modelu (Windows / Python 3.12)
-
-1. Zainstaluj wymagane biblioteki (z zachowaniem stabilnej serii OpenCV 4):
-   
-```cmd
-   py -3.12 -m pip install -r requirements.txt
